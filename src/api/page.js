@@ -1,0 +1,351 @@
+'use strict';
+// Páginas de SEO de zings: guías por sector, fichas de sitios y sitemap.
+// Se generan al vuelo a partir de events.json, extra.json y la lista PLACES de app.js,
+// así que se actualizan solas cada vez que se publica la agenda.
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const SITE = 'https://zings.live';
+
+const SECTORS = {
+  jazz: {
+    nav: 'Jazz', h1: 'Jazz en Madrid',
+    title: 'Jazz en Madrid: conciertos y clubes | zings',
+    intro: 'Conciertos de jazz, blues, soul, swing y jam sessions en los clubes de Madrid. Aquí tienes lo que viene en Café Central, Clamores, Café Berlín, El Despertar y otras salas, con hora, precio y enlace oficial de cada concierto.'
+  },
+  flamenco: {
+    nav: 'Flamenco', h1: 'Flamenco en Madrid',
+    title: 'Flamenco en Madrid: tablaos y espectáculos | zings',
+    intro: 'Espectáculos de flamenco en Madrid: tablaos, cante y baile. Consulta lo que hay en sitios como Corral de la Morería, Cardamomo, Villa Rosa o Las Tablas, con hora, precio y enlace oficial.'
+  },
+  teatro: {
+    nav: 'Teatro', h1: 'Teatro en Madrid',
+    title: 'Teatro en Madrid: obras en cartel | zings',
+    intro: 'Teatro, danza y ópera en Madrid. Obras en cartel y próximos estrenos en el Teatro Español, Naves del Español, la Abadía, el Fernán Gómez y más, con fechas, precios y enlaces oficiales.'
+  },
+  cine: {
+    nav: 'Cine', h1: 'Cine en Madrid',
+    title: 'Cine en Madrid: Filmoteca, versión original y ciclos | zings',
+    intro: 'Cine en Madrid fuera de los circuitos comerciales: la Filmoteca Española en el Cine Doré, Cineteca Madrid, Golem, Renoir, Sala Equis y el Cine Estudio del Círculo de Bellas Artes. Sesiones con precio y enlace oficial.'
+  },
+  exposiciones: {
+    nav: 'Exposiciones', h1: 'Exposiciones en Madrid',
+    title: 'Exposiciones en Madrid: qué ver ahora | zings',
+    intro: 'Exposiciones en Madrid: muestras temporales en museos, fundaciones, centros culturales y galerías. Cada una con su fecha de cierre, precio y enlace oficial.'
+  },
+  museos: {
+    nav: 'Museos', h1: 'Museos de Madrid',
+    title: 'Museos de Madrid: qué ver y cómo llegar | zings',
+    intro: 'Museos de Madrid con su dirección, cómo llegar en metro y las exposiciones en curso: Prado, Reina Sofía, Thyssen, Sorolla y muchos más.'
+  },
+  independiente: {
+    nav: 'Independiente', h1: 'Conciertos en Madrid',
+    title: 'Conciertos en Madrid: agenda de música en directo | zings',
+    intro: 'Conciertos en directo en Madrid: indie, rock, pop, cantautores, clásica y más. Salas como El Sol, Galileo Galilei, La Riviera, Siroco o Wurlitzer, con fecha, precio y enlace oficial de entradas.'
+  },
+  ocio: {
+    nav: 'Ocio', h1: 'Ocio en Madrid',
+    title: 'Ocio en Madrid: ferias, mercados y planes | zings',
+    intro: 'Planes de ocio en Madrid: ferias, mercados, circo y actividades con fecha, precio y enlace oficial.'
+  }
+};
+
+// ---------- utilidades ----------
+const esc = x => String(x == null ? '' : x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const slugify = s => norm(s).replace(/ /g, '-');
+const pad = n => String(n).padStart(2, '0');
+const DIA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+
+function cut(s, n) {
+  s = String(s || '').replace(/\s+/g, ' ').trim();
+  if (s.length <= n) return s;
+  const t = s.slice(0, n - 1);
+  return t.slice(0, Math.max(t.lastIndexOf(' '), n - 30)).replace(/[ ,.;:]+$/, '') + '…';
+}
+
+function readLocal(name) {
+  const cands = [path.join(process.cwd(), name), path.join(__dirname, '..', name), path.join(__dirname, name)];
+  for (const p of cands) { try { return fs.readFileSync(p, 'utf8'); } catch (e) { /* siguiente */ } }
+  return null;
+}
+
+function loadPlaces() {
+  const src = readLocal('app.js');
+  if (!src) return [];
+  const head = 'const PLACES = ';
+  const a = src.indexOf(head);
+  if (a < 0) return [];
+  const b = src.indexOf('\nlet EVENTS', a);
+  let lit = src.slice(a + head.length, b < 0 ? undefined : b).trim();
+  if (lit.endsWith(';')) lit = lit.slice(0, -1);
+  let arr = [];
+  try { arr = vm.runInNewContext('(' + lit + ')', {}, { timeout: 1000 }); } catch (e) { return []; }
+  if (!Array.isArray(arr)) return [];
+  const used = new Set();
+  return arr.filter(p => p && p.n && p.s).map(p => {
+    let slug = slugify(p.n) || 'sitio';
+    let k = slug, i = 2;
+    while (used.has(k)) k = slug + '-' + i++;
+    used.add(k);
+    return Object.assign({}, p, { slug: k });
+  });
+}
+
+function loadEvents() {
+  let d = { events: [], updated: '' }, x = { events: [] };
+  try { d = JSON.parse(readLocal('events.json') || '{}') || d; } catch (e) { /* vacío */ }
+  try { x = JSON.parse(readLocal('extra.json') || '{}') || x; } catch (e) { /* vacío */ }
+  const seen = new Set(), out = [];
+  for (const e of [].concat(Array.isArray(d.events) ? d.events : [], Array.isArray(x.events) ? x.events : [])) {
+    if (!(e && e.s && e.d && e.n)) continue;
+    const k = e.n + '|' + e.d + '|' + e.v;
+    if (seen.has(k)) continue;
+    seen.add(k); out.push(e);
+  }
+  return { events: out, updated: d.updated || '' };
+}
+
+function madridToday() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+function horizonOf(today) {
+  const [y, m] = today.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m + 1, 0));
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+const dm = d => d.slice(8) + '/' + d.slice(5, 7);
+const fmtDay = d => { const t = new Date(d + 'T12:00:00Z'); return `${DIA[t.getUTCDay()]} ${dm(d)}`; };
+
+function lastSunday(y, m) { const d = new Date(Date.UTC(y, m + 1, 0)); return d.getUTCDate() - d.getUTCDay(); }
+function offsetFor(d) {
+  const [y, m, dd] = d.split('-').map(Number);
+  const t = Date.UTC(y, m - 1, dd);
+  return (t >= Date.UTC(y, 2, lastSunday(y, 2)) && t < Date.UTC(y, 9, lastSunday(y, 9))) ? '+02:00' : '+01:00';
+}
+function startISO(e) {
+  const m = /(\d{1,2}):(\d{2})/.exec(e.t || '');
+  return m ? `${e.d}T${pad(m[1])}:${m[2]}:00${offsetFor(e.d)}` : e.d;
+}
+function priceNum(p) {
+  if (!p) return null;
+  if (/gratis|entrada libre|gratuit/i.test(p)) return '0';
+  const m = /(\d+(?:[.,]\d+)?)\s*€/.exec(p);
+  return m ? m[1].replace(',', '.') : null;
+}
+const isUrl = u => /^https?:\/\//.test(u || '');
+const hasSector = (e, k) => e.s.split(' ').includes(k);
+
+// ---------- datos de partida ----------
+function context() {
+  const { events, updated } = loadEvents();
+  const places = loadPlaces();
+  const today = madridToday();
+  const horizon = horizonOf(today);
+  const live = e => e.to && e.d <= today && e.to >= today;
+  const upcoming = e => e.d >= today && !(e.to && e.d <= today) && e.d <= horizon;
+  const byStart = (a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || ''));
+  return { events, updated, places, today, horizon, live, upcoming, byStart };
+}
+
+function eventsOfPlace(ctx, p) {
+  const pn = norm(p.n);
+  return ctx.events.filter(e => {
+    if (!(e.to ? e.to >= ctx.today : e.d >= ctx.today)) return false;
+    const head = norm((e.v || '').split(' · ')[0]);
+    if (!head) return false;
+    if (head === pn) return true;
+    if (pn.length >= 5 && (head.startsWith(pn + ' ') || head.endsWith(' ' + pn))) return true;
+    return pn.length >= 8 && (' ' + norm(e.v) + ' ').includes(' ' + pn + ' ');
+  }).sort(ctx.byStart);
+}
+const indexable = (ctx, p) => !!p.a || eventsOfPlace(ctx, p).length > 0;
+
+// ---------- HTML ----------
+const CSS = `:root{--bg:#fff;--fg:#111;--muted:#6b6b6b;--line:#e4e4e4;--accent:#5c6000;--brand:#CED600;--on:#1D1D1B}
+@media(prefers-color-scheme:dark){:root{--bg:#121212;--fg:#ededed;--muted:#9a9a9a;--line:#2a2a2a;--accent:#CED600}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "IBM Plex Sans",system-ui,-apple-system,sans-serif}
+a{color:inherit}.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+.band{background:var(--brand);color:var(--on)}.band a{text-decoration:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 10px;flex-wrap:wrap}
+.logo{font:700 28px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:-.02em}
+.menu{display:flex;gap:18px;flex-wrap:wrap;padding:0 0 16px;font-size:15px}.menu a{opacity:.8}.menu a:hover,.menu a[aria-current]{opacity:1;font-weight:700}
+h1{font-size:34px;line-height:1.15;margin:28px 0 8px}h2{font:500 13px "IBM Plex Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-top:2px solid var(--brand);padding-top:16px;margin:40px 0 8px}
+.lead{color:var(--muted);margin:0 0 12px;max-width:68ch}.meta{color:var(--muted);font-size:14px}
+.btn{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:999px;background:var(--brand);color:var(--on);text-decoration:none;font-weight:500;font-size:14px}
+ul.ev,ul.pl{list-style:none;margin:0;padding:0}
+ul.ev li{display:grid;grid-template-columns:92px 1fr auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.d{font:14px "IBM Plex Mono",ui-monospace,monospace;color:var(--muted)}.v{display:block;color:var(--muted);font-size:14px}.p{font:14px "IBM Plex Mono",ui-monospace,monospace;text-align:right}
+ul.pl li{padding:8px 0;border-bottom:1px solid var(--line)}.pl .b{color:var(--muted);font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.chips a{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:14px;text-decoration:none}
+footer{margin:48px 0 0;border-top:2px solid var(--brand);padding:18px 0 40px;color:var(--muted);font-size:13px}
+@media(max-width:560px){ul.ev li{grid-template-columns:1fr}.p{text-align:left}}`;
+
+function nav(current) {
+  const items = [['/', 'Agenda', current === '/'], ['/sitios', 'Sitios', current === '/sitios']]
+    .concat(Object.entries(SECTORS).map(([k, s]) => ['/' + k, s.nav, current === '/' + k]));
+  return items.map(([h, l, c]) => `<a href="${h}"${c ? ' aria-current="page"' : ''}>${esc(l)}</a>`).join('');
+}
+
+function layout(o) {
+  const url = SITE + o.path;
+  const ld = (o.ld || []).map(j => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, '\\u003c')}</script>`).join('\n');
+  return `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(o.title)}</title>
+<meta name="description" content="${esc(o.desc)}">
+<meta name="robots" content="${o.noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large'}">
+<link rel="canonical" href="${esc(url)}">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#CED600">
+<meta property="og:type" content="website"><meta property="og:site_name" content="zings"><meta property="og:locale" content="es_ES">
+<meta property="og:title" content="${esc(o.title)}"><meta property="og:description" content="${esc(o.desc)}"><meta property="og:url" content="${esc(url)}">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>${CSS}</style>
+${ld}
+</head><body>
+<div class="band"><div class="wrap"><div class="top"><a class="logo" href="/">zings</a></div><nav class="menu" aria-label="Secciones">${nav(o.path)}</nav></div></div>
+<main class="wrap">
+${o.body}
+</main>
+<footer class="wrap"><nav aria-label="Guías">${Object.entries(SECTORS).map(([k, s]) => `<a href="/${k}">${esc(s.h1)}</a>`).join(' · ')} · <a href="/sitios">Sitios culturales</a></nav><p>zings: qué hacer en Madrid hoy. Programación actualizada dos veces al día${o.updatedText ? ' · ' + esc(o.updatedText) : ''}.</p></footer>
+</body></html>`;
+}
+
+function evLabel(e, today) {
+  if (e.lbl) return e.lbl;
+  if (e.to && e.d <= today) return 'hasta ' + dm(e.to);
+  if (e.to) return dm(e.d) + ' → ' + dm(e.to);
+  return fmtDay(e.d);
+}
+function evRow(e, today) {
+  const t = isUrl(e.u) ? `<a href="${esc(e.u)}" rel="noopener">${esc(e.n)}</a>` : esc(e.n);
+  const right = [e.t, e.p].filter(Boolean).join(' · ');
+  return `<li><span class="d">${esc(evLabel(e, today))}</span><span><b>${t}</b><span class="v">${esc(e.v || '')}${e.x ? ' · ' + esc(e.x) : ''}</span></span><span class="p">${esc(right)}</span></li>`;
+}
+
+function eventLD(e) {
+  const o = {
+    '@type': 'Event', name: e.n, startDate: startISO(e),
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: { '@type': 'Place', name: (e.v || '').split(' · ')[0] || 'Madrid', address: { '@type': 'PostalAddress', addressLocality: 'Madrid', addressCountry: 'ES' } }
+  };
+  if (e.to) o.endDate = e.to;
+  if (isUrl(e.u)) o.url = e.u;
+  const pr = priceNum(e.p);
+  if (pr !== null) {
+    o.offers = { '@type': 'Offer', price: pr, priceCurrency: 'EUR', availability: /agotad|sold out/i.test((e.x || '') + (e.p || '')) ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock' };
+    if (o.url) o.offers.url = o.url;
+  }
+  return o;
+}
+const crumbs = list => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: list.map(([n, p], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: SITE + p })) });
+
+function updatedText(ctx) {
+  const t = new Date(ctx.updated);
+  if (isNaN(t)) return '';
+  return 'Actualizado el ' + t.toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
+}
+
+// ---------- páginas ----------
+function sectorPage(ctx, slug) {
+  const S = SECTORS[slug];
+  const inS = e => hasSector(e, slug);
+  const coming = ctx.events.filter(e => inS(e) && ctx.upcoming(e)).sort(ctx.byStart);
+  const cartel = ctx.events.filter(e => inS(e) && ctx.live(e)).sort((a, b) => a.to.localeCompare(b.to));
+  const places = ctx.places.filter(p => p.s.split(' ').includes(slug) && indexable(ctx, p));
+  const total = coming.length + cartel.length;
+  const others = Object.entries(SECTORS).filter(([k]) => k !== slug).map(([k, s]) => `<a href="/${k}">${esc(s.h1)}</a>`).join('');
+  const body = `<h1>${esc(S.h1)}</h1>
+<p class="lead">${esc(S.intro)}</p>
+<p class="meta">${total ? `Ahora mismo hay ${total} ${total === 1 ? 'plan' : 'planes'} en la agenda.` : 'Ahora mismo no hay planes en la agenda de este sector.'} ${esc(updatedText(ctx))}</p>
+<a class="btn" href="/#${slug}">Ver la agenda interactiva</a>
+${coming.length ? `<h2>Próximos eventos</h2><ul class="ev">${coming.slice(0, 100).map(e => evRow(e, ctx.today)).join('')}</ul>` : ''}
+${cartel.length ? `<h2>En cartel ahora</h2><ul class="ev">${cartel.slice(0, 60).map(e => evRow(e, ctx.today)).join('')}</ul>` : ''}
+${places.length ? `<h2>Sitios</h2><ul class="pl">${places.map(p => `<li><a href="/sitios/${p.slug}">${esc(p.n)}</a>${p.b ? ` <span class="b">· ${esc(p.b)}</span>` : ''}${p.i ? `<div class="b">${esc(p.i)}</div>` : ''}</li>`).join('')}</ul>` : ''}
+<h2>Más guías de Madrid</h2><div class="chips">${others}</div>`;
+  const ld = [crumbs([['zings', '/'], [S.h1, '/' + slug]])]
+    .concat(coming.slice(0, 40).map(e => Object.assign({ '@context': 'https://schema.org' }, eventLD(e))));
+  return layout({ path: '/' + slug, title: S.title, desc: cut(S.intro, 158), body, ld, updatedText: updatedText(ctx) });
+}
+
+function placePage(ctx, p) {
+  const evs = eventsOfPlace(ctx, p);
+  const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.n + ' ' + (p.a || '') + ' Madrid');
+  const secs = p.s.split(' ').filter(k => SECTORS[k]);
+  const lines = [];
+  if (p.a) lines.push(`<b>Dirección:</b> ${esc(p.a)}, Madrid`);
+  if (p.m) lines.push(`<b>Metro:</b> ${esc(p.m)}`);
+  const body = `<p class="meta"><a href="/sitios">Sitios</a>${secs[0] ? ` › <a href="/${secs[0]}">${esc(SECTORS[secs[0]].h1)}</a>` : ''}</p>
+<h1>${esc(p.n)}</h1>
+<p class="lead">${esc(p.i || '')}${p.b ? ` Barrio: ${esc(p.b)}.` : ''}</p>
+${lines.length ? `<p>${lines.join('<br>')}</p>` : ''}
+<a class="btn" href="${esc(maps)}" rel="noopener">Cómo llegar ↗</a>
+<h2>Próximos eventos en ${esc(p.n)}</h2>
+${evs.length ? `<ul class="ev">${evs.slice(0, 60).map(e => evRow(e, ctx.today)).join('')}</ul>` : '<p class="meta">Ahora mismo no tenemos eventos de este sitio en la agenda.</p>'}
+${secs.length ? `<h2>Más en zings</h2><div class="chips">${secs.map(k => `<a href="/${k}">${esc(SECTORS[k].h1)}</a>`).join('')}</div>` : ''}`;
+  const place = { '@context': 'https://schema.org', '@type': 'Place', name: p.n, description: p.i || undefined, url: SITE + '/sitios/' + p.slug, address: Object.assign({ '@type': 'PostalAddress', addressLocality: 'Madrid', addressCountry: 'ES' }, p.a ? { streetAddress: p.a } : {}) };
+  const ld = [crumbs([['zings', '/'], ['Sitios', '/sitios'], [p.n, '/sitios/' + p.slug]]), place]
+    .concat(evs.slice(0, 30).map(e => Object.assign({ '@context': 'https://schema.org' }, eventLD(e))));
+  const desc = cut(`${p.n}${p.b ? ' (' + p.b + ', Madrid)' : ' (Madrid)'}: ${p.i || 'programación y cómo llegar'} ${p.a ? p.a + '. ' : ''}${evs.length ? evs.length + ' eventos próximos.' : ''}`, 158);
+  return layout({ path: '/sitios/' + p.slug, title: `${p.n}, Madrid: programación y cómo llegar | zings`, desc, body, ld, noindex: !indexable(ctx, p), updatedText: updatedText(ctx) });
+}
+
+function sitiosPage(ctx) {
+  const groups = {};
+  for (const p of ctx.places) {
+    if (!indexable(ctx, p)) continue;
+    const k = p.s.split(' ').find(x => SECTORS[x]) || 'ocio';
+    (groups[k] = groups[k] || []).push(p);
+  }
+  const body = `<h1>Sitios culturales de Madrid</h1>
+<p class="lead">Salas de música, tablaos, teatros, cines, museos y galerías de Madrid, con dirección, metro y su programación próxima.</p>
+${Object.keys(SECTORS).filter(k => groups[k]).map(k => `<h2>${esc(SECTORS[k].h1)}</h2><ul class="pl">${groups[k].map(p => `<li><a href="/sitios/${p.slug}">${esc(p.n)}</a>${p.b ? ` <span class="b">· ${esc(p.b)}</span>` : ''}</li>`).join('')}</ul>`).join('')}`;
+  return layout({ path: '/sitios', title: 'Sitios culturales de Madrid: salas, teatros y museos | zings', desc: 'Salas de música, tablaos, teatros, cines, museos y galerías de Madrid con dirección, metro y programación próxima.', body, ld: [crumbs([['zings', '/'], ['Sitios', '/sitios']])], updatedText: updatedText(ctx) });
+}
+
+function sitemap(ctx) {
+  const last = /^\d{4}-\d{2}-\d{2}/.test(ctx.updated) ? ctx.updated.slice(0, 10) : ctx.today;
+  const urls = ['/', '/sitios'].concat(Object.keys(SECTORS).map(k => '/' + k), ctx.places.filter(p => indexable(ctx, p)).map(p => '/sitios/' + p.slug));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u === '/' ? '/' : u}</loc><lastmod>${last}</lastmod></url>`).join('\n')}\n</urlset>\n`;
+}
+
+// ---------- entrada ----------
+function route(req) {
+  const q = req.query || {};
+  if (q.kind) return { kind: String(q.kind), slug: String(q.slug || '') };
+  try {
+    const u = new URL(req.url, 'http://x');
+    return { kind: u.searchParams.get('kind') || '', slug: u.searchParams.get('slug') || '' };
+  } catch (e) { return { kind: '', slug: '' }; }
+}
+
+function send(res, status, type, body, cache) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', type);
+  res.setHeader('Cache-Control', cache || 'public, max-age=0, s-maxage=900, stale-while-revalidate=3600');
+  res.end(body);
+}
+
+module.exports = (req, res) => {
+  try {
+    const { kind, slug } = route(req);
+    const ctx = context();
+    if (kind === 'sitemap') return send(res, 200, 'application/xml; charset=utf-8', sitemap(ctx));
+    if (kind === 'sitios') return send(res, 200, 'text/html; charset=utf-8', sitiosPage(ctx));
+    if (kind === 'sector' && Object.prototype.hasOwnProperty.call(SECTORS, slug)) return send(res, 200, 'text/html; charset=utf-8', sectorPage(ctx, slug));
+    if (kind === 'place') {
+      const p = ctx.places.find(x => x.slug === slug);
+      if (p) return send(res, 200, 'text/html; charset=utf-8', placePage(ctx, p));
+    }
+    const nf = layout({ path: '/', title: 'Página no encontrada | zings', desc: 'Esta página no existe.', noindex: true, body: '<h1>Página no encontrada</h1><p class="lead">Prueba con la <a href="/">agenda de Madrid</a> o con los <a href="/sitios">sitios culturales</a>.</p>' });
+    return send(res, 404, 'text/html; charset=utf-8', nf, 'public, max-age=0, s-maxage=60');
+  } catch (err) {
+    res.statusCode = 500;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.end('Error al generar la página');
+  }
+};

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zings.live/sitemap.xml

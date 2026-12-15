@@ -1,0 +1,18 @@
+{
+  "cleanUrls": false,
+  "functions": {
+    "api/page.js": { "includeFiles": "{app.js,events.json,extra.json}" }
+  },
+  "redirects": [
+    { "source": "/(.*)", "has": [ { "type": "host", "value": "www.zings.live" } ], "destination": "https://zings.live/$1", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/page?kind=sitemap" },
+    { "source": "/sitios", "destination": "/api/page?kind=sitios" },
+    { "source": "/sitios/:slug", "destination": "/api/page?kind=place&slug=:slug" },
+    { "source": "/:slug(jazz|flamenco|teatro|cine|exposiciones|museos|independiente|ocio)", "destination": "/api/page?kind=sector&slug=:slug" }
+  ],
+  "headers": [
+    { "source": "/events.json", "headers": [ { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=300, must-revalidate" } ] }
+  ]
+}
