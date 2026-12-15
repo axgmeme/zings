@@ -233,6 +233,7 @@ function render(){
   const pad = n => String(n).padStart(2,'0'), T = new Date();
   const TODAY = `${T.getFullYear()}-${pad(T.getMonth()+1)}-${pad(T.getDate())}`;
   const dm = d => d.slice(8)+'/'+d.slice(5,7);
+  const hasUrl = u => /^https?:\/\//.test(u||'');
   const safeUrl = u => /^https?:\/\//.test(u||'') ? esc(u) : '#';
   const gk = s => s.split(' ').filter(k => k!=='centro')[0] || '';
   const glink = k => SECTORS[k] ? `<a class="glink" href="#${k}" data-g="${k}">${esc(SECTORS[k].toLowerCase())}</a>` : esc(k);
@@ -243,7 +244,7 @@ function render(){
     <div class="row r1">
       <div class="d">${esc(date||'')}</div>
       <div class="g">${sector==='todo' ? glink(gk(e.s)) : ''}</div>
-      <div class="main"><a class="t" href="${safeUrl(e.u)}" target="_blank" rel="noopener">${esc(e.n)}</a>${isWeak(e) ? QI : ''} <span class="v">${esc(e.v)}${e.x?' · '+hl(e.x):''}</span></div>
+      <div class="main">${hasUrl(e.u) ? `<a class="t" href="${safeUrl(e.u)}" target="_blank" rel="noopener">${esc(e.n)}</a>` : `<a class="t nolink" href="#" data-copy="${esc((e.n||'')+' '+(e.v||''))}">${esc(e.n)}</a>`}${isWeak(e) ? QI : ''} <span class="v">${esc(e.v)}${e.x?' · '+hl(e.x):''}</span></div>
       <div class="hrs${hs.length>1?' multi':''}">${hs.map(h => `<span>${esc(h)}</span>`).join('')}</div>
       <div class="pr">${e.p ? hl(e.p) : '<span class="na">—</span>'}</div>
     </div>`; };
@@ -320,3 +321,33 @@ Promise.all([
 }).catch(() => {
   document.getElementById('updated').textContent = 'No se pudo cargar la programación. Recarga la página.';
 }).finally(() => { LOADING = false; render(); });
+
+// Evento sin enlace válido: al pulsar sale un bocadillo con botón para copiar el nombre
+(function(){
+  const st = document.createElement('style');
+  st.textContent = '#nlb{position:absolute;z-index:60;max-width:min(300px,calc(100vw - 24px));padding:12px 14px;border-radius:10px;background:var(--fg);color:var(--bg);font:400 13px/1.45 var(--body);box-shadow:0 6px 24px rgba(0,0,0,.25)}#nlb p{margin:0 0 10px}#nlb button{display:inline-flex;align-items:center;gap:8px;font:500 13px var(--body);padding:6px 12px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}#nlb svg{width:15px;height:15px;flex:none}#nlb button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}';
+  document.head.appendChild(st);
+  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+  let box = null, openedAt = 0;
+  const close = () => { if (box) { box.remove(); box = null; } };
+  const copy = txt => (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).catch(() => {
+    const t = document.createElement('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); } catch (_) {} t.remove();
+  });
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('a.nolink');
+    if (!a) { if (!ev.target.closest('#nlb')) close(); return; }
+    ev.preventDefault(); close();
+    const txt = a.dataset.copy || a.textContent;
+    box = document.createElement('div'); box.id = 'nlb'; box.setAttribute('role', 'dialog');
+    box.innerHTML = '<p>No hemos conseguido un enlace válido para este evento. Copia el nombre, pégalo en tu navegador y búscalo a mano.</p><button type="button">' + ICON + '<span>Copiar nombre</span></button>';
+    document.body.appendChild(box);
+    const r = a.getBoundingClientRect(), w = box.offsetWidth;
+    box.style.left = Math.max(8, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - w - 8)) + 'px';
+    box.style.top = (window.scrollY + r.bottom + 8) + 'px';
+    const b = box.querySelector('button'); b.focus({preventScroll:true}); openedAt = Date.now();
+    b.addEventListener('click', () => copy(txt).then(() => { b.querySelector('span').textContent = '¡Copiado!'; setTimeout(close, 1200); }));
+  });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+  window.addEventListener('scroll', () => { if (Date.now() - openedAt > 600) close(); }, true);
+})();
