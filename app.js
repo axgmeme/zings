@@ -193,11 +193,12 @@ function current(){
 }
 const link = (v, s) => '#' + (v==='sitios' ? 'sitios' + (s==='todo' ? '' : '-'+s) : s);
 
+const flat = () => getComputedStyle(document.getElementById('scroller')).overflowY === 'visible';
 function posOf(k){
   const sc = document.getElementById('scroller');
   const el = k === 'later' ? document.getElementById('later') : document.querySelector(`#events [data-go="${k}"]`);
   if (!el) return null;
-  let y = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+  let y = flat() ? el.getBoundingClientRect().top + window.scrollY : el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
   if (k === 'later' && el.previousElementSibling) y -= el.previousElementSibling.offsetHeight;
   return Math.max(0, Math.round(y));
 }
@@ -207,8 +208,10 @@ function spy(){
   const bs = [...document.querySelectorAll('#when button[data-go]')];
   if (!bs.length) return;
   let act = bs[0].dataset.go;
-  if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2) act = goLock || bs[bs.length-1].dataset.go;
-  else bs.forEach(b => { const y = posOf(b.dataset.go); if (y != null && y <= sc.scrollTop + 8) act = b.dataset.go; });
+  const fl = flat(), top = fl ? window.scrollY : sc.scrollTop;
+  const end = fl ? window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 : sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2;
+  if (end) act = goLock || bs[bs.length-1].dataset.go;
+  else bs.forEach(b => { const y = posOf(b.dataset.go); if (y != null && y <= top + 8) act = b.dataset.go; });
   bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.go === act ? 'true' : 'false'));
 }
 
@@ -267,8 +270,10 @@ function render(){
   const todayLive = liveM.map(e => ({...e, _live: 1}));
   const days = [0,1,2,3].map(i => addDays(TODAY, i)).map((d, i) => ({d, i, list: soon.filter(e => e.d === d).concat(i === 0 ? todayLive : [])})).filter(g => g.list.length);
   const liveTodayRow = e => row(e, e.lbl || '');
-  document.getElementById('events').innerHTML = days.length ? days.map(g => `<section class="dg" data-go="d${g.i}"><h3>${esc(dayName(g.d, g.i))}</h3>` + g.list.map(e => e._live ? liveTodayRow(e) : e.to ? row(e, dateOf(e)) : row(e, e.lbl || '')).join('') + '</section>').join('') : empty('Nada en los próximos días con este filtro.');
-  document.getElementById('later').innerHTML = later.length ? later.map(e => row(e, dateOf(e))).join('') : (LOADING ? '' : '<div class="empty">Nada más con este filtro.</div>');
+  const dayRows = g => { const st = g.list.filter(e => !e._live), lv = g.list.filter(e => e._live); const R = e => e.to ? row(e, dateOf(e)) : row(e, e.lbl || '');
+    return (st.length && lv.length ? '<div class="sub">Empiezan hoy</div>' : '') + st.map(R).join('') + (lv.length ? '<div class="sub">Ya en cartel · disponibles hasta</div>' + lv.map(e => row(e, e.lbl || dm(e.to))).join('') : ''); };
+  document.getElementById('events').innerHTML = days.length ? days.map(g => `<section class="dg" data-go="d${g.i}"><h3>${esc(dayName(g.d, g.i))}</h3>` + dayRows(g) + '</section>').join('') : empty('Nada en los próximos días con este filtro.');
+  document.getElementById('later').innerHTML = later.length ? '<div class="sub">Empiezan en estas fechas</div>' + later.map(e => row(e, dateOf(e))).join('') : (LOADING ? '' : '<div class="empty">Nada más con este filtro.</div>');
   // Botones de días: no filtran, llevan a ese día dentro de la lista y se iluminan al hacer scroll
   const DAYL = ['Hoy','Mañana','Pasado mañana'];
   const go = days.filter(g => g.i < 3).map(g => ['d'+g.i, DAYL[g.i]]).concat(later.length ? [['later','Más adelante']] : []);
@@ -289,9 +294,10 @@ function render(){
 }
 
 document.getElementById('q').addEventListener('input', render);
-document.getElementById('when').addEventListener('click', ev => { const b = ev.target.closest('button[data-go]'); if (!b) return; goLock = b.dataset.go; const y = posOf(goLock); if (y != null) document.getElementById('scroller').scrollTo({top: y, behavior: 'smooth'}); spy(); });
-['wheel','touchstart','keydown'].forEach(t => document.getElementById('scroller').addEventListener(t, () => { goLock = null; }, {passive: true}));
+document.getElementById('when').addEventListener('click', ev => { const b = ev.target.closest('button[data-go]'); if (!b) return; goLock = b.dataset.go; const y = posOf(goLock); if (y != null) { if (flat()) window.scrollTo({top: y, behavior: 'smooth'}); else document.getElementById('scroller').scrollTo({top: y, behavior: 'smooth'}); } spy(); });
+['wheel','touchstart','keydown'].forEach(t => { document.getElementById('scroller').addEventListener(t, () => { goLock = null; }, {passive: true}); window.addEventListener(t, () => { goLock = null; }, {passive: true}); });
 document.getElementById('scroller').addEventListener('scroll', spy, {passive: true});
+window.addEventListener('scroll', () => { if (flat()) spy(); }, {passive: true});
 document.getElementById('centroBtn').addEventListener('click', () => { onlyCentro = !onlyCentro; render(); });
 document.getElementById('gratisBtn').addEventListener('click', () => { onlyFree = !onlyFree; render(); });
 document.addEventListener('click', ev => { const a = ev.target.closest('a.glink'); if (!a) return; ev.preventDefault(); const k = a.dataset.g; location.hash = view==='sitios' ? 'sitios-'+k : k; document.getElementById('tabs').scrollIntoView({behavior:'smooth', block:'start'}); });
@@ -350,4 +356,18 @@ Promise.all([
   });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
   window.addEventListener('scroll', () => { if (Date.now() - openedAt > 600) close(); }, true);
+})();
+
+// Botón para volver arriba (móvil): aparece al bajar más de una pantalla
+(function(){
+  const st = document.createElement('style');
+  st.textContent = '#totop{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;width:44px;height:44px;border-radius:50%;border:0;background:var(--brand);color:var(--on-brand);box-shadow:0 2px 12px rgba(0,0,0,.28);display:none;align-items:center;justify-content:center;cursor:pointer;padding:0}#totop.on{display:flex}#totop svg{width:20px;height:20px}@media (min-width:821px){#totop{display:none!important}}';
+  document.head.appendChild(st);
+  const b = document.createElement('button');
+  b.id = 'totop'; b.type = 'button'; b.setAttribute('aria-label', 'Volver arriba');
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>';
+  b.addEventListener('click', () => window.scrollTo({top: 0, behavior: 'smooth'}));
+  document.body.appendChild(b);
+  const upd = () => b.classList.toggle('on', window.scrollY > window.innerHeight * 0.9);
+  window.addEventListener('scroll', upd, {passive: true}); upd();
 })();
