@@ -246,7 +246,7 @@ function render(){
     <div class="row r1">
       <div class="d">${esc(date||'')}</div>
       <div class="g">${sector==='todo' ? glink(gk(e.s)) : ''}</div>
-      <div class="main">${hasUrl(e.u) ? `<a class="t" href="${safeUrl(e.u)}" target="_blank" rel="noopener">${esc(e.n)}</a>` : `<a class="t nolink" href="#" data-copy="${esc((e.n||'')+' '+(e.v||''))}">${esc(e.n)}</a>`}${isWeak(e) ? QI : ''} <span class="v">${esc(e.v)}${e.x?' · '+hl(e.x):''}</span></div>
+      <div class="main">${hasUrl(e.u) ? `<a class="t" href="${safeUrl(e.u)}" target="_blank" rel="noopener">${esc(e.n)}</a>` : `<a class="t nolink" href="#" data-copy="${esc((e.n||'')+' '+(e.v||''))}">${esc(e.n)}</a>`}${isWeak(e) ? QI : ''} <span class="v">${esc(e.v)}${e.x?' · '+hl(e.x):''}</span>${e._avail ? `<span class="avail">Disponible hasta ${dm(e._avail)}</span>` : ''}</div>
       <div class="hrs${hs.length>1?' multi':''}">${hs.map(h => `<span>${esc(h)}</span>`).join('')}</div>
       <div class="pr">${e.p ? hl(e.p) : '<span class="na">—</span>'}</div>
     </div>`; };
@@ -273,7 +273,7 @@ function render(){
   const days = [0,1,2,3].map(i => addDays(TODAY, i)).map((d, i) => ({d, i, list: soon.filter(e => e.d === d).concat(i === 0 ? todayLive : [])})).filter(g => g.list.length);
   const liveTodayRow = e => row(e, e.lbl || '');
   const dayRows = g => { const st = g.list.filter(e => !e._live), lv = g.list.filter(e => e._live); const R = e => e.to ? row(e, dateOf(e)) : row(e, e.lbl || '');
-    return st.map(R).join('') + (lv.length ? lv.map(e => row(e, e.lbl || dm(e.to))).join('') : ''); };
+    return st.map(R).join('') + (lv.length ? lv.map(e => row({...e, _avail: e.to}, e.lbl || dm(e.to))).join('') : ''); };
   document.getElementById('events').innerHTML = days.length ? days.map(g => `<section class="dg" data-go="d${g.i}"><h3>${esc(dayName(g.d, g.i))}</h3>` + dayRows(g) + '</section>').join('') : empty('Nada en los próximos días con este filtro.');
   document.getElementById('later').innerHTML = later.length ? grouped(later, e => e.d, dateBar, e => e.to ? row(e, dateOf(e)) : row(e, e.lbl || '')) : (LOADING ? '' : '<div class="empty">Nada más con este filtro.</div>');
   // Botones de días: no filtran, llevan a ese día dentro de la lista y se iluminan al hacer scroll
