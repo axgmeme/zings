@@ -210,7 +210,7 @@ function spy(){
   const fl = flat(), top = fl ? window.scrollY : sc.scrollTop;
   const end = fl ? window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 : sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 2;
   if (end) act = goLock || bs[bs.length-1].dataset.go;
-  else bs.forEach(b => { const y = posOf(b.dataset.go); if (y != null && y <= top + 8) act = b.dataset.go; });
+  else bs.forEach(b => { const y = posOf(b.dataset.go); if (y != null && y <= top + 8 + (fl && document.getElementById('topbar') && document.getElementById('topbar').classList.contains('on') ? 46 : 0)) act = b.dataset.go; });
   bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.go === act ? 'true' : 'false'));
 }
 
@@ -296,7 +296,7 @@ function render(){
 }
 
 document.getElementById('q').addEventListener('input', render);
-document.getElementById('when').addEventListener('click', ev => { const b = ev.target.closest('button[data-go]'); if (!b) return; goLock = b.dataset.go; const y = posOf(goLock); if (y != null) { if (flat()) window.scrollTo({top: y, behavior: 'smooth'}); else document.getElementById('scroller').scrollTo({top: y, behavior: 'smooth'}); } spy(); });
+document.getElementById('when').addEventListener('click', ev => { const b = ev.target.closest('button[data-go]'); if (!b) return; goLock = b.dataset.go; const y = posOf(goLock); if (y != null) { if (flat()) window.scrollTo({top: Math.max(0, y - 46), behavior: 'smooth'}); else document.getElementById('scroller').scrollTo({top: y, behavior: 'smooth'}); } spy(); });
 ['wheel','touchstart','keydown'].forEach(t => { document.getElementById('scroller').addEventListener(t, () => { goLock = null; }, {passive: true}); window.addEventListener(t, () => { goLock = null; }, {passive: true}); });
 document.getElementById('scroller').addEventListener('scroll', spy, {passive: true});
 window.addEventListener('scroll', () => { if (flat()) spy(); }, {passive: true});
@@ -374,3 +374,21 @@ Promise.all([
   window.addEventListener('scroll', upd, {passive: true}); upd();
 })();
 
+
+// Barra lima fija con el logo: aparece al bajar (cuando la cabecera se va) y al tocarla sube arriba
+(function(){
+  const mark = document.querySelector('header .mark');
+  if (!mark) return;
+  const bar = document.createElement('button');
+  bar.id = 'topbar'; bar.type = 'button'; bar.setAttribute('aria-label', 'Volver arriba');
+  const logo = mark.cloneNode(true); logo.removeAttribute('class'); logo.setAttribute('aria-hidden', 'true');
+  bar.appendChild(logo);
+  const st = document.createElement('style');
+  st.textContent = '#topbar{position:fixed;top:0;left:0;right:0;z-index:70;height:calc(46px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 0 0;border:0;background:var(--brand);display:flex;align-items:center;justify-content:center;cursor:pointer;transform:translateY(-110%);transition:transform .2s;box-shadow:0 2px 10px rgba(0,0,0,.18)}#topbar.on{transform:none}#topbar svg{height:26px;width:auto;display:block}.scroller h3{top:var(--tb,0px)}';
+  document.head.appendChild(st);
+  document.body.appendChild(bar);
+  bar.addEventListener('click', () => window.scrollTo({top: 0, behavior: 'smooth'}));
+  const band = document.querySelector('.band');
+  const upd = () => { const on = window.scrollY > (band ? band.offsetHeight : 200); bar.classList.toggle('on', on); document.documentElement.style.setProperty('--tb', on ? '46px' : '0px'); };
+  window.addEventListener('scroll', upd, {passive: true}); window.addEventListener('resize', upd); upd();
+})();
