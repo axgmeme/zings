@@ -276,7 +276,7 @@ function render(){
   document.getElementById('later').innerHTML = later.length ? '<div class="sub">Empiezan en estas fechas</div>' + later.map(e => row(e, dateOf(e))).join('') : (LOADING ? '' : '<div class="empty">Nada más con este filtro.</div>');
   // Botones de días: no filtran, llevan a ese día dentro de la lista y se iluminan al hacer scroll
   const DAYL = ['Hoy','Mañana','Pasado mañana'];
-  const go = days.filter(g => g.i < 3).map(g => ['d'+g.i, DAYL[g.i]]).concat(later.length ? [['later','Más adelante']] : []);
+  const go = days.filter(g => g.i < 3).map(g => ['d'+g.i, DAYL[g.i]]);
   const wb = document.getElementById('when');
   wb.innerHTML = go.map(([k,l]) => `<button type="button" data-go="${k}" aria-pressed="false">${l}</button>`).join('');
   wb.parentElement.hidden = go.length < 2;
