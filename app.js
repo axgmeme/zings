@@ -196,10 +196,9 @@ const link = (v, s) => '#' + (v==='sitios' ? 'sitios' + (s==='todo' ? '' : '-'+s
 const flat = () => getComputedStyle(document.getElementById('scroller')).overflowY === 'visible';
 function posOf(k){
   const sc = document.getElementById('scroller');
-  const el = k === 'later' ? document.getElementById('later') : document.querySelector(`#events [data-go="${k}"]`);
+  const el = document.querySelector(`#events [data-go="${k}"]`);
   if (!el) return null;
   let y = flat() ? el.getBoundingClientRect().top + window.scrollY : el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
-  if (k === 'later' && el.previousElementSibling) y -= el.previousElementSibling.offsetHeight;
   return Math.max(0, Math.round(y));
 }
 let goLock = null; // botón pulsado: sigue iluminado aunque la lista toque fondo
@@ -273,7 +272,7 @@ function render(){
   const dayRows = g => { const st = g.list.filter(e => !e._live), lv = g.list.filter(e => e._live); const R = e => e.to ? row(e, dateOf(e)) : row(e, e.lbl || '');
     return (st.length && lv.length ? '<div class="sub">Empiezan hoy</div>' : '') + st.map(R).join('') + (lv.length ? '<div class="sub">Ya en cartel · disponibles hasta</div>' + lv.map(e => row(e, e.lbl || dm(e.to))).join('') : ''); };
   document.getElementById('events').innerHTML = days.length ? days.map(g => `<section class="dg" data-go="d${g.i}"><h3>${esc(dayName(g.d, g.i))}</h3>` + dayRows(g) + '</section>').join('') : empty('Nada en los próximos días con este filtro.');
-  document.getElementById('later').innerHTML = later.length ? '<div class="sub">Empiezan en estas fechas</div>' + later.map(e => row(e, dateOf(e))).join('') : (LOADING ? '' : '<div class="empty">Nada más con este filtro.</div>');
+  document.getElementById('later').innerHTML = later.length ? later.map(e => row(e, dateOf(e))).join('') : (LOADING ? '' : '<div class="empty">Nada más con este filtro.</div>');
   // Botones de días: no filtran, llevan a ese día dentro de la lista y se iluminan al hacer scroll
   const DAYL = ['Hoy','Mañana','Pasado mañana'];
   const go = days.filter(g => g.i < 3).map(g => ['d'+g.i, DAYL[g.i]]);
@@ -371,3 +370,6 @@ Promise.all([
   const upd = () => b.classList.toggle('on', window.scrollY > window.innerHeight * 0.9);
   window.addEventListener('scroll', upd, {passive: true}); upd();
 })();
+
+// Altura de la barra lima fija: los títulos de día se pegan justo debajo
+(function(){ const s = () => { const b = document.querySelector('.nextsum'); if (b) document.documentElement.style.setProperty('--sumh', b.offsetHeight + 'px'); }; s(); window.addEventListener('resize', s); if (document.fonts && document.fonts.ready) document.fonts.ready.then(s); })();
