@@ -242,11 +242,12 @@ function render(){
   const gen = s => sector==='todo' ? `<span class="gen">${glink(gk(s))}</span>` : '';
   const hl = x => esc(x).replace(/(agotad[oa]s?|sold out|completo)/gi, '<span class="sold">$1</span>');
   const times = t => t ? String(t).split(/\s*(?:,|\/|·|\by\b|\|)\s*/).filter(Boolean) : [];
-  const row = (e, date) => { const hs = times(e.t); return `
+  const STATUS = /agotad|sold out|completo|taquilla inversa|últimos días/i;
+  const row = (e, date) => { const hs = times(e.t); const tag = gk(e.s)==='independiente' && e.x && !STATUS.test(e.x) ? e.x : ''; return `
     <div class="row r1">
       <div class="d">${esc(date||'')}</div>
       <div class="g">${sector==='todo' ? glink(gk(e.s)) : ''}</div>
-      <div class="main">${hasUrl(e.u) ? `<a class="t" href="${safeUrl(e.u)}" target="_blank" rel="noopener">${esc(e.n)}</a>` : `<a class="t nolink" href="#" data-copy="${esc((e.n||'')+' '+(e.v||''))}">${esc(e.n)}</a>`}${isWeak(e) ? QI : ''} <span class="v">${esc(e.v)}${e.x?' · '+hl(e.x):''}</span>${e._avail ? `<span class="avail">Disponible hasta ${dm(e._avail)}</span>` : ''}</div>
+      <div class="main">${tag ? `<span class="xt">${esc(tag)}</span>` : ''}${hasUrl(e.u) ? `<a class="t" href="${safeUrl(e.u)}" target="_blank" rel="noopener">${esc(e.n)}</a>` : `<a class="t nolink" href="#" data-copy="${esc((e.n||'')+' '+(e.v||''))}">${esc(e.n)}</a>`}${isWeak(e) ? QI : ''} <span class="v">${esc(e.v)}${e.x && !tag ? ' · '+hl(e.x) : ''}</span>${e._avail ? `<span class="avail">Disponible hasta ${dm(e._avail)}</span>` : ''}</div>
       <div class="hrs${hs.length>1?' multi':''}">${hs.map(h => `<span>${esc(h)}</span>`).join('')}</div>
       <div class="pr">${e.p ? hl(e.p) : '<span class="na">—</span>'}</div>
     </div>`; };
