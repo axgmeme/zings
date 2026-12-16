@@ -186,7 +186,6 @@ body{overflow-x:clip}
 .about{max-width:680px;padding-bottom:12px}
 .about p{margin:0 0 16px;line-height:1.6;text-align:justify;text-wrap:pretty}
 /* v10 móvil: la lista no tiene scroll propio (se mueve la página), sectores en una fila */
-.sub{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);padding:12px 0 2px}
 @media (max-width:620px){
   .scroller,.next .scroller{max-height:none;overflow:visible;overscroll-behavior:auto}
   .tabs{flex-wrap:nowrap;overflow-x:auto;gap:4px 18px;padding-top:12px;row-gap:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -197,15 +196,9 @@ body{overflow-x:clip}
   .nextsum{padding:12px 16px;margin-top:12px}
   .topf .pnote{font-size:11px}
 }
-/* v11: barras lima por día, subtítulos en rojo */
-.scroller h3{background:var(--brand);color:var(--on-brand);font-weight:700;letter-spacing:.08em;padding:7px 12px;margin:10px -14px 2px;border-radius:0}
-.sub{color:#d32f2f;font-weight:500}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sub{color:#ff6b6b}}
-:root[data-theme="dark"] .sub{color:#ff6b6b}
-/* v11: días como barra lima fija; títulos pequeños en rojo */
+/* v11: días como barra lima */
 .scroller h3{background:var(--brand);color:var(--on-brand);margin:10px 0 2px;padding:9px 12px;border-radius:6px;font-weight:700;letter-spacing:.08em}
 .scroller{padding-top:0}
-.sub{color:#d32f2f}
 .runnote{margin:2px 0 8px;font-size:13px;color:var(--muted)}
 /* v12: Próximas fechas y En cartel ahora, en cajas como la de Hoy */
 .next + .next .nextsum{margin-top:14px}
