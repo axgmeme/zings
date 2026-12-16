@@ -207,9 +207,7 @@ body{overflow-x:clip}
 .scroller{padding-top:0}
 .sub{color:#d32f2f}
 .runnote{margin:2px 0 8px;font-size:13px;color:var(--muted)}
-/* v12: cada bloque con su barra lima fija arriba al pasar de largo */
-.nextsum{position:sticky;top:0;z-index:5}
-.scroller h3{top:var(--sumh,52px)}
+/* v12: Próximas fechas y En cartel ahora, en cajas como la de Hoy */
 .next + .next .nextsum{margin-top:14px}
 </style>
 
@@ -238,12 +236,12 @@ body{overflow-x:clip}
 <details class="col next" id="laterBox" open>
 <summary class="nextsum"><span class="lab">Próximas fechas</span><span class="arrow" aria-hidden="true">▾</span></summary>
 <p class="runnote">Eventos que empiezan más adelante, por orden de fecha.</p>
-<div id="later"></div>
+<div class="scroller"><div id="later"></div></div>
 </details>
 <details class="col next" open>
 <summary class="nextsum"><span class="lab">En cartel ahora</span><span class="arrow" aria-hidden="true">▾</span></summary>
 <p class="runnote">Ya disponibles: puedes ir cualquier día hasta la fecha que indica cada uno.</p>
-<div id="runs"></div>
+<div class="scroller"><div id="runs"></div></div>
 </details>
 </div>
 </div>

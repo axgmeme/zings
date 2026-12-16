@@ -263,7 +263,10 @@ function render(){
   const dateOf = e => e.lbl || (e.to ? dm(e.d)+' → '+dm(e.to) : fmt(e.d));
   const liveRow = e => row(e.to <= SOON ? {...e, x: e.x ? e.x+' · últimos días' : 'últimos días'} : e, e.lbl || dm(e.to));
   const empty = t => LOADING ? '<div class="empty">Cargando…</div>' : `<div class="empty">${t}</div>`;
-  document.getElementById('runs').innerHTML = liveM.length ? liveM.map(liveRow).join('') : empty('Nada en cartel ahora en este sector.');
+  const MESC = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const dateBar = d => { const x = new Date(d+'T12:00:00'); return DIAL[x.getDay()] + ' ' + x.getDate() + ' ' + MESC[x.getMonth()]; };
+  const grouped = (list, key, label, rowFn) => { const gs = []; list.forEach(e => { const k = key(e); const g = gs[gs.length-1]; if (g && g.k === k) g.l.push(e); else gs.push({k, l: [e]}); }); return gs.map(g => `<section class="dg"><h3>${esc(label(g.k))}</h3>${g.l.map(rowFn).join('')}</section>`).join(''); };
+  document.getElementById('runs').innerHTML = liveM.length ? grouped(liveM, e => e.to, k => 'Hasta ' + dateBar(k), liveRow) : empty('Nada en cartel ahora en este sector.');
   const dayName = (d, i) => { const x = new Date(d+'T12:00:00'); const w = DIAL[x.getDay()] + ' ' + x.getDate(); return i===0 ? 'Hoy · '+w : i===1 ? 'Mañana · '+w : w; };
   // Lo que está en cartel (con fecha de fin) también cuenta como plan de hoy: va al final del grupo "Hoy"
   const todayLive = liveM.map(e => ({...e, _live: 1}));
@@ -272,7 +275,7 @@ function render(){
   const dayRows = g => { const st = g.list.filter(e => !e._live), lv = g.list.filter(e => e._live); const R = e => e.to ? row(e, dateOf(e)) : row(e, e.lbl || '');
     return (st.length && lv.length ? '<div class="sub">Empiezan hoy</div>' : '') + st.map(R).join('') + (lv.length ? '<div class="sub">Ya en cartel · disponibles hasta</div>' + lv.map(e => row(e, e.lbl || dm(e.to))).join('') : ''); };
   document.getElementById('events').innerHTML = days.length ? days.map(g => `<section class="dg" data-go="d${g.i}"><h3>${esc(dayName(g.d, g.i))}</h3>` + dayRows(g) + '</section>').join('') : empty('Nada en los próximos días con este filtro.');
-  document.getElementById('later').innerHTML = later.length ? later.map(e => row(e, dateOf(e))).join('') : (LOADING ? '' : '<div class="empty">Nada más con este filtro.</div>');
+  document.getElementById('later').innerHTML = later.length ? grouped(later, e => e.d, dateBar, e => e.to ? row(e, dateOf(e)) : row(e, e.lbl || '')) : (LOADING ? '' : '<div class="empty">Nada más con este filtro.</div>');
   // Botones de días: no filtran, llevan a ese día dentro de la lista y se iluminan al hacer scroll
   const DAYL = ['Hoy','Mañana','Pasado mañana'];
   const go = days.filter(g => g.i < 3).map(g => ['d'+g.i, DAYL[g.i]]);
@@ -371,5 +374,3 @@ Promise.all([
   window.addEventListener('scroll', upd, {passive: true}); upd();
 })();
 
-// Altura de la barra lima fija: los títulos de día se pegan justo debajo
-(function(){ const s = () => { const b = document.querySelector('.nextsum'); if (b) document.documentElement.style.setProperty('--sumh', b.offsetHeight + 'px'); }; s(); window.addEventListener('resize', s); if (document.fonts && document.fonts.ready) document.fonts.ready.then(s); })();
