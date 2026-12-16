@@ -194,14 +194,14 @@ body{overflow-x:clip}
   header{padding-block:20px 8px}
   .menu{padding-block:4px 0}
   .nextsum{padding:12px 16px;margin-top:12px}
-  .topf .pnote{font-size:11px}
+  .topf .pnote{flex:1 0 100%;text-align:left;white-space:nowrap;font-size:min(11px,2.9vw)}
 }
 /* v11: días como barra lima */
 .scroller h3{background:var(--brand);color:var(--on-brand);margin:10px -14px 2px;padding:9px 14px;border-radius:0;font-weight:700;letter-spacing:.08em}
 .scroller{padding-top:0}
 .scroller .dg:first-child h3{margin-top:0}
 .runnote{margin:2px 0 8px;font-size:13px;color:var(--muted)}
-/* v12: Próximas fechas y En cartel ahora, en cajas como la de Hoy */
+/* v12: Fechas más adelante y En cartel ahora, en cajas como la de Hoy */
 .next + .next .nextsum{margin-top:14px}
 .avail{display:none;margin:4px 0 0 6px;padding:1px 8px;border-radius:999px;background:var(--brand);color:var(--on-brand);font-size:12px;font-weight:500;line-height:1.5;white-space:nowrap}
 .r1.sel .avail{display:inline-block}
@@ -231,12 +231,12 @@ body{overflow-x:clip}
 <div id="events"></div>
 </div>
 </details>
-<details class="col next" id="laterBox" open>
-<summary class="nextsum"><span class="lab">Próximas fechas</span><span class="arrow" aria-hidden="true">▾</span></summary>
+<details class="col next" id="laterBox">
+<summary class="nextsum"><span class="lab">Fechas más adelante</span><span class="arrow" aria-hidden="true">▾</span></summary>
 <p class="runnote">Eventos que empiezan más adelante, por orden de fecha.</p>
 <div class="scroller"><div id="later"></div></div>
 </details>
-<details class="col next" open>
+<details class="col next">
 <summary class="nextsum"><span class="lab">En cartel ahora</span><span class="arrow" aria-hidden="true">▾</span></summary>
 <p class="runnote">Ya disponibles: puedes ir cualquier día hasta la fecha que indica cada uno. También aparecen dentro de Hoy.</p>
 <div class="scroller"><div id="runs"></div></div>
