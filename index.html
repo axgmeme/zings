@@ -202,6 +202,11 @@ body{overflow-x:clip}
 .sub{color:#d32f2f;font-weight:500}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sub{color:#ff6b6b}}
 :root[data-theme="dark"] .sub{color:#ff6b6b}
+/* v11: días como barra lima fija; títulos pequeños en rojo */
+.scroller h3{background:var(--brand);color:var(--on-brand);margin:10px 0 2px;padding:9px 12px;border-radius:6px;font-weight:700;letter-spacing:.08em}
+.scroller{padding-top:0}
+.sub{color:#d32f2f}
+.runnote{margin:2px 0 8px;font-size:13px;color:var(--muted)}
 </style>
 
 <div class="wrap">
@@ -230,6 +235,7 @@ body{overflow-x:clip}
 </details>
 <section class="col">
 <h2 class="hh"><span>En cartel ahora</span><span class="until">hasta</span></h2>
+<p class="runnote">Ya disponibles: puedes ir cualquier día hasta la fecha que indica cada uno.</p>
 <div id="runs"></div>
 </section>
 </div>
