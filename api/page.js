@@ -19,6 +19,16 @@ const SECTORS = {
     title: 'Flamenco en Madrid: tablaos y espectáculos | zings',
     intro: 'Espectáculos de flamenco en Madrid: tablaos, cante y baile. Consulta lo que hay en sitios como Corral de la Morería, Cardamomo, Villa Rosa o Las Tablas, con hora, precio y enlace oficial.'
   },
+  rock: {
+    nav: 'Rock', h1: 'Rock en Madrid',
+    title: 'Rock y metal en Madrid: conciertos y salas | zings',
+    intro: 'Conciertos de rock, metal, folk y country en las salas de Madrid. Consulta lo que viene en Wurlitzer Ballroom, Revi Live, Sala Rockville, Fun House, Honky Tonk o Sala Silikona, con fecha, precio y enlace oficial.'
+  },
+  clasico: {
+    nav: 'Clásico', h1: 'Música clásica en Madrid',
+    title: 'Música clásica en Madrid: conciertos, ópera y coros | zings',
+    intro: 'Conciertos de música clásica, orquestas, coros, ópera y cámara en Madrid. Lo que viene en el Auditorio Nacional de Música, el Teatro Real, el Teatro Monumental o el Teatro de la Zarzuela, con fecha, precio y enlace oficial.'
+  },
   teatro: {
     nav: 'Teatro', h1: 'Teatro en Madrid',
     title: 'Teatro en Madrid: obras en cartel | zings',
@@ -201,7 +211,7 @@ function layout(o) {
 <meta name="theme-color" content="#CED600">
 <meta property="og:type" content="website"><meta property="og:site_name" content="zings"><meta property="og:locale" content="es_ES">
 <meta property="og:title" content="${esc(o.title)}"><meta property="og:description" content="${esc(o.desc)}"><meta property="og:url" content="${esc(url)}">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${SITE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>${CSS}</style>
 ${ld}

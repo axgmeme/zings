@@ -10,7 +10,7 @@
     { "source": "/sitemap.xml", "destination": "/api/page?kind=sitemap" },
     { "source": "/sitios", "destination": "/api/page?kind=sitios" },
     { "source": "/sitios/:slug", "destination": "/api/page?kind=place&slug=:slug" },
-    { "source": "/:slug(jazz|flamenco|teatro|cine|exposiciones|museos|independiente|ocio)", "destination": "/api/page?kind=sector&slug=:slug" }
+    { "source": "/:slug(jazz|flamenco|rock|clasico|teatro|cine|exposiciones|museos|independiente|ocio)", "destination": "/api/page?kind=sector&slug=:slug" }
   ],
   "headers": [
     { "source": "/events.json", "headers": [ { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=300, must-revalidate" } ] }
