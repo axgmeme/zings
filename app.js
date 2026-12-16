@@ -246,8 +246,8 @@ function render(){
   const row = (e, date) => { const hs = times(e.t); const tag = gk(e.s)==='independiente' && e.x && !STATUS.test(e.x) ? e.x : ''; return `
     <div class="row r1">
       <div class="d">${esc(date||'')}</div>
-      <div class="g">${sector==='todo' ? glink(gk(e.s)) : ''}</div>
-      <div class="main">${tag ? `<span class="xt">${esc(tag)}</span>` : ''}${hasUrl(e.u) ? `<a class="t" href="${safeUrl(e.u)}" target="_blank" rel="noopener">${esc(e.n)}</a>` : `<a class="t nolink" href="#" data-copy="${esc((e.n||'')+' '+(e.v||''))}">${esc(e.n)}</a>`}${isWeak(e) ? QI : ''} <span class="v">${esc(e.v)}${e.x && !tag ? ' · '+hl(e.x) : ''}</span>${e._avail ? `<span class="avail">Disponible hasta ${dm(e._avail)}</span>` : ''}</div>
+      <div class="g">${sector==='todo' ? glink(gk(e.s)) : (tag ? `<span class="xt">${esc(tag)}</span>` : '')}</div>
+      <div class="main">${tag && sector==='todo' ? `<span class="xt">${esc(tag)}</span>` : ''}${hasUrl(e.u) ? `<a class="t" href="${safeUrl(e.u)}" target="_blank" rel="noopener">${esc(e.n)}</a>` : `<a class="t nolink" href="#" data-copy="${esc((e.n||'')+' '+(e.v||''))}">${esc(e.n)}</a>`}${isWeak(e) ? QI : ''} <span class="v">${esc(e.v)}${e.x && !tag ? ' · '+hl(e.x) : ''}</span>${e._avail ? `<span class="avail">Disponible hasta ${dm(e._avail)}</span>` : ''}</div>
       <div class="hrs${hs.length>1?' multi':''}">${hs.map(h => `<span>${esc(h)}</span>`).join('')}</div>
       <div class="pr">${e.p ? hl(e.p) : '<span class="na">—</span>'}</div>
     </div>`; };
