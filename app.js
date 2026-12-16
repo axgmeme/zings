@@ -229,8 +229,9 @@ function render(){
 
   const inS = x => sector==='todo' || x.s.split(' ').includes(sector);
   const isMusic = x => x.s.split(' ').some(k => MUSIC.includes(k));
+  const isLive = x => ['jazz','flamenco','rock','clasico'].includes(x.s.split(' ').filter(k => k!=='centro')[0]) ? 1 : 0;
   const musicFirst = list => [...list.filter(isMusic), ...list.filter(x => !isMusic(x))];
-  const nearFirst = (list, key) => list.map((x, i) => [x, i]).sort((A, B) => key(A[0]).localeCompare(key(B[0])) || (isMusic(B[0]) - isMusic(A[0])) || (A[1] - B[1])).map(a => a[0]);
+  const nearFirst = (list, key) => list.map((x, i) => [x, i]).sort((A, B) => key(A[0]).localeCompare(key(B[0])) || (isLive(B[0]) - isLive(A[0])) || (A[1] - B[1])).map(a => a[0]);
   const match = e => inS(e) && (!onlyCentro || isCentro(e)) && (!onlyFree || isFree(e)) && (e.n+' '+e.v+' '+(e.x||'')).toLowerCase().includes(q);
   const pad = n => String(n).padStart(2,'0'), T = new Date();
   const TODAY = `${T.getFullYear()}-${pad(T.getMonth()+1)}-${pad(T.getDate())}`;
