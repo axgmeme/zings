@@ -1,0 +1,20 @@
+name: Agenda municipal de Madrid
+on:
+  schedule:
+    - cron: "15 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar y filtrar
+        run: python3 scripts/madrid_municipal.py "" madrid_municipal.json
+      - name: Guardar si cambia
+        run: |
+          git config user.name "zings"
+          git config user.email "zings@users.noreply.github.com"
+          git add madrid_municipal.json
+          git diff --staged --quiet || (git commit -m "Agenda municipal de Madrid (automatico)" && git push)
