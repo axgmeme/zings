@@ -184,6 +184,7 @@ a{color:inherit}.wrap{max-width:900px;margin:0 auto;padding:0 16px}
 h1{font-size:34px;line-height:1.15;margin:28px 0 8px}h2{font:500 13px "IBM Plex Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-top:2px solid var(--brand);padding-top:16px;margin:40px 0 8px}
 .lead{color:var(--muted);margin:0 0 12px;max-width:68ch}.meta{color:var(--muted);font-size:14px}
 .btn{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:999px;background:var(--brand);color:var(--on);text-decoration:none;font-weight:500;font-size:14px}
+h3{font-size:16px;margin:18px 0 2px}.faq p{margin:0 0 6px}
 ul.ev,ul.pl{list-style:none;margin:0;padding:0}
 ul.ev li{display:grid;grid-template-columns:92px 1fr auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .d{font:14px "IBM Plex Mono",ui-monospace,monospace;color:var(--muted)}.v{display:block;color:var(--muted);font-size:14px}.p{font:14px "IBM Plex Mono",ui-monospace,monospace;text-align:right}
@@ -295,6 +296,11 @@ function placePage(ctx, p) {
   const lines = [];
   if (p.a) lines.push(`<b>Dirección:</b> ${esc(p.a)}, Madrid`);
   if (p.m) lines.push(`<b>Metro:</b> ${esc(p.m)}`);
+  const faq = [];
+  if (p.a) faq.push([`¿Dónde está ${p.n}?`, `${p.n} está en ${p.a}, ${zona}, Madrid.`]);
+  if (p.m) faq.push([`¿Cómo llegar a ${p.n} en metro?`, `Las estaciones de metro más cercanas son: ${p.m}.`]);
+  if (evs.length) faq.push([`¿Qué eventos hay próximamente en ${p.n}?`, `Lo próximo en ${p.n}: ${evs.slice(0, 3).map(e => `${e.n} (${e.to ? 'hasta el ' + dm(e.to) : fmtDay(e.d)})`).join('; ')}.`]);
+  const faqHtml = faq.length ? `<h2>Preguntas frecuentes sobre ${esc(p.n)}</h2><div class="faq">${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</div>` : '';
   const zonaSlugs = new Set(zonasOf(ctx).map(z => z.slug));
   const sameZone = p.b ? ctx.places.filter(x => x.slug !== p.slug && x.b === p.b && indexable(ctx, x)).slice(0, 8) : [];
   const sameKind = first ? ctx.places.filter(x => x.slug !== p.slug && x.s.split(' ')[0] === first && x.b !== p.b && indexable(ctx, x)).slice(0, 8) : [];
@@ -306,11 +312,12 @@ ${lines.length ? `<h2>Cómo llegar a ${esc(p.n)}</h2><p>${lines.join('<br>')}</p
 <a class="btn" href="${esc(maps)}" rel="noopener">Cómo llegar ↗</a>
 <h2>Próximos eventos en ${esc(p.n)}</h2>
 ${evs.length ? `<ul class="ev">${evs.slice(0, 60).map(e => evRow(e, ctx.today)).join('')}</ul>` : '<p class="meta">Ahora mismo no tenemos eventos de este sitio en la agenda. Mira la <a href="/' + (first || '') + '">agenda completa</a>.</p>'}
+${faqHtml}
 ${sameZone.length ? `<h2>Más sitios en ${esc(p.b)}</h2>${zonaSlugs.has(slugify(p.b)) ? `<p class="meta"><a href="/zona/${slugify(p.b)}">Ver todos los sitios culturales en ${esc(p.b)}</a></p>` : ''}<ul class="pl">${sameZone.map(link).join('')}</ul>` : ''}
 ${sameKind.length ? `<h2>Otros sitios parecidos en Madrid</h2><ul class="pl">${sameKind.map(link).join('')}</ul>` : ''}
 ${secs.length ? `<h2>Más en zings</h2><div class="chips">${secs.map(k => `<a href="/${k}">${esc(SECTORS[k].h1)}</a>`).join('')}</div>` : ''}`;
   const place = { '@context': 'https://schema.org', '@type': 'Place', name: p.n, description: p.i || undefined, url: SITE + '/sitios/' + p.slug, address: Object.assign({ '@type': 'PostalAddress', addressLocality: 'Madrid', addressCountry: 'ES' }, p.a ? { streetAddress: p.a } : {}) };
-  const ld = [crumbs([['zings', '/'], ['Sitios', '/sitios'], [p.n, '/sitios/' + p.slug]]), place]
+  const ld = [crumbs([['zings', '/'], ['Sitios', '/sitios'], [p.n, '/sitios/' + p.slug]]), place].concat(faq.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] : [])
     .concat(evs.slice(0, 30).map(e => Object.assign({ '@context': 'https://schema.org' }, eventLD(e))));
   let d0 = `${p.n}${p.b ? ' (' + p.b + ', Madrid)' : ' (Madrid)'}: ${p.i || 'programación y cómo llegar'} ${p.a ? p.a + '. ' : ''}${evs.length ? evs.length + ' eventos próximos.' : ''}`.trim();
   if (d0.length < 150) d0 += ' Programación, dirección y cómo llegar en zings, la agenda cultural de Madrid.';
