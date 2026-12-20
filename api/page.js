@@ -282,20 +282,31 @@ ${places.length ? `<h2>Sitios</h2><ul class="pl">${places.map(p => `<li><a href=
   return layout({ path: '/' + slug, title: S.title, desc: cut(S.intro, 158), body, ld, updatedText: updatedText(ctx) });
 }
 
+const KIND = { jazz: 'club de jazz', flamenco: 'espacio de flamenco', rock: 'sala de conciertos de rock', clasico: 'espacio de música clásica', teatro: 'teatro', cine: 'cine', exposiciones: 'sala de exposiciones', museos: 'museo', independiente: 'espacio cultural', ocio: 'espacio de ocio' };
 function placePage(ctx, p) {
   const evs = eventsOfPlace(ctx, p);
   const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.n + ' ' + (p.a || '') + ' Madrid');
   const secs = p.s.split(' ').filter(k => SECTORS[k]);
+  const first = secs[0];
+  const kind = KIND[first] || 'espacio cultural';
+  const zona = p.b ? (/^Barrio/.test(p.b) ? `el ${p.b}` : p.b) : 'Madrid';
+  const next = evs[0];
+  const intro = `${p.n} es ${/^[aeiou]/i.test(kind) ? 'un' : (/^(sala|casa)/.test(kind) ? 'una' : 'un')} ${kind} en ${zona}${p.b && !/^Barrio/.test(p.b) ? ', Madrid' : ''}.${p.i ? ' ' + p.i : ''}${next ? ` Lo próximo: ${next.n} (${next.to ? 'hasta el ' + dm(next.to) : fmtDay(next.d)}).` : ''}`;
   const lines = [];
   if (p.a) lines.push(`<b>Dirección:</b> ${esc(p.a)}, Madrid`);
   if (p.m) lines.push(`<b>Metro:</b> ${esc(p.m)}`);
-  const body = `<p class="meta"><a href="/sitios">Sitios</a>${secs[0] ? ` › <a href="/${secs[0]}">${esc(SECTORS[secs[0]].h1)}</a>` : ''}</p>
+  const sameZone = p.b ? ctx.places.filter(x => x.slug !== p.slug && x.b === p.b && indexable(ctx, x)).slice(0, 8) : [];
+  const sameKind = first ? ctx.places.filter(x => x.slug !== p.slug && x.s.split(' ')[0] === first && x.b !== p.b && indexable(ctx, x)).slice(0, 8) : [];
+  const link = x => `<li><a href="/sitios/${x.slug}">${esc(x.n)}</a>${x.b ? ` <span class="b">· ${esc(x.b)}</span>` : ''}</li>`;
+  const body = `<p class="meta"><a href="/sitios">Sitios</a>${first ? ` › <a href="/${first}">${esc(SECTORS[first].h1)}</a>` : ''}</p>
 <h1>${esc(p.n)}</h1>
-<p class="lead">${esc(p.i || '')}${p.b ? ` Barrio: ${esc(p.b)}.` : ''}</p>
-${lines.length ? `<p>${lines.join('<br>')}</p>` : ''}
+<p class="lead">${esc(intro)}</p>
+${lines.length ? `<h2>Cómo llegar a ${esc(p.n)}</h2><p>${lines.join('<br>')}</p>` : ''}
 <a class="btn" href="${esc(maps)}" rel="noopener">Cómo llegar ↗</a>
 <h2>Próximos eventos en ${esc(p.n)}</h2>
-${evs.length ? `<ul class="ev">${evs.slice(0, 60).map(e => evRow(e, ctx.today)).join('')}</ul>` : '<p class="meta">Ahora mismo no tenemos eventos de este sitio en la agenda.</p>'}
+${evs.length ? `<ul class="ev">${evs.slice(0, 60).map(e => evRow(e, ctx.today)).join('')}</ul>` : '<p class="meta">Ahora mismo no tenemos eventos de este sitio en la agenda. Mira la <a href="/' + (first || '') + '">agenda completa</a>.</p>'}
+${sameZone.length ? `<h2>Más sitios en ${esc(p.b)}</h2><ul class="pl">${sameZone.map(link).join('')}</ul>` : ''}
+${sameKind.length ? `<h2>Otros sitios parecidos en Madrid</h2><ul class="pl">${sameKind.map(link).join('')}</ul>` : ''}
 ${secs.length ? `<h2>Más en zings</h2><div class="chips">${secs.map(k => `<a href="/${k}">${esc(SECTORS[k].h1)}</a>`).join('')}</div>` : ''}`;
   const place = { '@context': 'https://schema.org', '@type': 'Place', name: p.n, description: p.i || undefined, url: SITE + '/sitios/' + p.slug, address: Object.assign({ '@type': 'PostalAddress', addressLocality: 'Madrid', addressCountry: 'ES' }, p.a ? { streetAddress: p.a } : {}) };
   const ld = [crumbs([['zings', '/'], ['Sitios', '/sitios'], [p.n, '/sitios/' + p.slug]]), place]
