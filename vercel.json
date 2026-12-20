@@ -9,6 +9,7 @@
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/page?kind=sitemap" },
     { "source": "/sitios", "destination": "/api/page?kind=sitios" },
+    { "source": "/zona/:slug", "destination": "/api/page?kind=zona&slug=:slug" },
     { "source": "/sitios/:slug", "destination": "/api/page?kind=place&slug=:slug" },
     { "source": "/:slug(jazz|flamenco|rock|clasico|teatro|cine|exposiciones|museos|independiente|ocio)", "destination": "/api/page?kind=sector&slug=:slug" }
   ],
