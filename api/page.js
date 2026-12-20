@@ -300,8 +300,13 @@ ${secs.length ? `<h2>Más en zings</h2><div class="chips">${secs.map(k => `<a hr
   const place = { '@context': 'https://schema.org', '@type': 'Place', name: p.n, description: p.i || undefined, url: SITE + '/sitios/' + p.slug, address: Object.assign({ '@type': 'PostalAddress', addressLocality: 'Madrid', addressCountry: 'ES' }, p.a ? { streetAddress: p.a } : {}) };
   const ld = [crumbs([['zings', '/'], ['Sitios', '/sitios'], [p.n, '/sitios/' + p.slug]]), place]
     .concat(evs.slice(0, 30).map(e => Object.assign({ '@context': 'https://schema.org' }, eventLD(e))));
-  const desc = cut(`${p.n}${p.b ? ' (' + p.b + ', Madrid)' : ' (Madrid)'}: ${p.i || 'programación y cómo llegar'} ${p.a ? p.a + '. ' : ''}${evs.length ? evs.length + ' eventos próximos.' : ''}`, 158);
-  return layout({ path: '/sitios/' + p.slug, title: `${p.n}, Madrid: programación y cómo llegar | zings`, desc, body, ld, noindex: !indexable(ctx, p), updatedText: updatedText(ctx) });
+  let d0 = `${p.n}${p.b ? ' (' + p.b + ', Madrid)' : ' (Madrid)'}: ${p.i || 'programación y cómo llegar'} ${p.a ? p.a + '. ' : ''}${evs.length ? evs.length + ' eventos próximos.' : ''}`.trim();
+  if (d0.length < 150) d0 += ' Programación, dirección y cómo llegar en zings, la agenda cultural de Madrid.';
+  const desc = cut(d0, 158);
+  let ttl = `${p.n}, Madrid: programación y cómo llegar | zings`;
+  if (ttl.length > 65) ttl = `${p.n}, Madrid | zings`;
+  if (ttl.length > 65) ttl = `${p.n} | zings`;
+  return layout({ path: '/sitios/' + p.slug, title: ttl, desc, body, ld, noindex: !indexable(ctx, p), updatedText: updatedText(ctx) });
 }
 
 function sitiosPage(ctx) {
