@@ -313,6 +313,7 @@ ${secs.length ? `<h2>Más en zings</h2><div class="chips">${secs.map(k => `<a hr
     .concat(evs.slice(0, 30).map(e => Object.assign({ '@context': 'https://schema.org' }, eventLD(e))));
   let d0 = `${p.n}${p.b ? ' (' + p.b + ', Madrid)' : ' (Madrid)'}: ${p.i || 'programación y cómo llegar'} ${p.a ? p.a + '. ' : ''}${evs.length ? evs.length + ' eventos próximos.' : ''}`.trim();
   if (d0.length < 150) d0 += ' Programación, dirección y cómo llegar en zings, la agenda cultural de Madrid.';
+  if (d0.length < 150) d0 += ' Descubre más planes culturales en Madrid.';
   const desc = cut(d0, 158);
   let ttl = `${p.n}, Madrid: programación y cómo llegar | zings`;
   if (ttl.length > 65) ttl = `${p.n}, Madrid | zings`;
