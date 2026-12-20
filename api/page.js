@@ -216,6 +216,7 @@ function layout(o) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>${CSS}</style>
 ${ld}
+<script defer src="https://www.rampify.dev/tracker.js" data-site-id="7f7c8d80-ef99-467d-a2c7-74b632493f11"></script>
 </head><body>
 <div class="band"><div class="wrap"><div class="top"><a class="logo" href="/">zings</a></div><nav class="menu" aria-label="Secciones">${nav(o.path)}</nav></div></div>
 <main class="wrap">
