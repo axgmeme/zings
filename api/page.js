@@ -280,7 +280,7 @@ ${places.length ? `<h2>Sitios</h2><ul class="pl">${places.map(p => `<li><a href=
 <h2>Más guías de Madrid</h2><div class="chips">${others}</div>`;
   const ld = [crumbs([['zings', '/'], [S.h1, '/' + slug]])]
     .concat(coming.slice(0, 40).map(e => Object.assign({ '@context': 'https://schema.org' }, eventLD(e))));
-  return layout({ path: '/' + slug, title: S.title, desc: cut(S.intro, 158), body, ld, updatedText: updatedText(ctx) });
+  return layout({ path: '/' + slug, title: S.title, desc: cut(S.intro.length < 140 ? S.intro + ' Agenda de Madrid actualizada cada día en zings.' : S.intro, 158), body, ld, updatedText: updatedText(ctx) });
 }
 
 const KIND = { jazz: 'club de jazz', flamenco: 'espacio de flamenco', rock: 'sala de conciertos de rock', clasico: 'espacio de música clásica', teatro: 'teatro', cine: 'cine', exposiciones: 'sala de exposiciones', museos: 'museo', independiente: 'espacio cultural', ocio: 'espacio de ocio' };
@@ -401,7 +401,7 @@ function sitiosPage(ctx) {
 <p class="lead">Salas de música, tablaos, teatros, cines, museos y galerías de Madrid, con dirección, metro y su programación próxima.</p>
 <h2>Por barrio</h2><div class="chips">${zonasOf(ctx).map(z => `<a href="/zona/${z.slug}">${esc(z.b)}</a>`).join('')}</div>
 ${Object.keys(SECTORS).filter(k => groups[k]).map(k => `<h2>${esc(SECTORS[k].h1)}</h2><ul class="pl">${groups[k].map(p => `<li><a href="/sitios/${p.slug}">${esc(p.n)}</a>${p.b ? ` <span class="b">· ${esc(p.b)}</span>` : ''}</li>`).join('')}</ul>`).join('')}`;
-  return layout({ path: '/sitios', title: 'Sitios culturales de Madrid: salas, teatros y museos | zings', desc: 'Salas de música, tablaos, teatros, cines, museos y galerías de Madrid con dirección, metro y programación próxima.', body, ld: [crumbs([['zings', '/'], ['Sitios', '/sitios']])], updatedText: updatedText(ctx) });
+  return layout({ path: '/sitios', title: 'Sitios culturales de Madrid: salas, teatros y museos | zings', desc: 'Salas de música, tablaos, teatros, cines, museos y galerías de Madrid con dirección, metro y programación próxima. Busca por barrio o por tipo de sitio.', body, ld: [crumbs([['zings', '/'], ['Sitios', '/sitios']])], updatedText: updatedText(ctx) });
 }
 
 function sitemap(ctx) {
