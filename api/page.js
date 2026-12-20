@@ -328,7 +328,7 @@ function zonasOf(ctx) {
   for (const p of ctx.places) if (p.b && indexable(ctx, p)) (g[p.b] = g[p.b] || []).push(p);
   return Object.keys(g).filter(b => g[b].length >= 3).sort((a, b) => g[b].length - g[a].length || a.localeCompare(b, 'es')).map(b => ({ b, slug: slugify(b), places: g[b] }));
 }
-function zonaPage(ctx, z, zonas) {
+function zonaPage(ctx, z, zonas, combos) {
   const el = /^Barrio/.test(z.b) ? 'el ' + z.b : z.b;
   const secs = {};
   for (const p of z.places) { const k = p.s.split(' ').find(x => SECTORS[x]) || 'ocio'; (secs[k] = secs[k] || []).push(p); }
@@ -339,7 +339,7 @@ function zonaPage(ctx, z, zonas) {
   const body = `<p class="meta"><a href="/sitios">Sitios</a> › ${esc(z.b)}</p>
 <h1>Cultura en ${esc(z.b)}, Madrid</h1>
 <p class="lead">${z.places.length} sitios culturales en ${esc(el)}: ${Object.keys(SECTORS).filter(k => secs[k]).map(k => SECTORS[k].nav.toLowerCase()).join(', ')}. Con dirección, metro y su programación próxima.</p>
-${Object.keys(SECTORS).filter(k => secs[k]).map(k => `<h2>${esc(SECTORS[k].nav)} en ${esc(z.b)}</h2><ul class="pl">${secs[k].map(p => `<li><a href="/sitios/${p.slug}">${esc(p.n)}</a>${p.a ? ` <span class="b">· ${esc(p.a)}</span>` : ''}${p.i ? `<div class="b">${esc(p.i)}</div>` : ''}</li>`).join('')}</ul>`).join('')}
+${Object.keys(SECTORS).filter(k => secs[k]).map(k => `<h2>${esc(SECTORS[k].nav)} en ${esc(z.b)}</h2>${(combos || []).some(c => c.z.slug === z.slug && c.k === k) ? `<p class="meta"><a href="/zona/${z.slug}/${k}">Ver ${esc(comboLabel(k).toLowerCase())} en ${esc(z.b)}</a></p>` : ''}<ul class="pl">${secs[k].map(p => `<li><a href="/sitios/${p.slug}">${esc(p.n)}</a>${p.a ? ` <span class="b">· ${esc(p.a)}</span>` : ''}${p.i ? `<div class="b">${esc(p.i)}</div>` : ''}</li>`).join('')}</ul>`).join('')}
 ${evs.length ? `<h2>Próximos eventos en ${esc(z.b)}</h2><ul class="ev">${evs.slice(0, 40).map(e => evRow(e, ctx.today)).join('')}</ul>` : ''}
 <h2>Otros barrios</h2><div class="chips">${others}</div>`;
   let ttl = `Cultura en ${z.b}, Madrid: salas, teatros y planes | zings`;
@@ -348,6 +348,39 @@ ${evs.length ? `<h2>Próximos eventos en ${esc(z.b)}</h2><ul class="ev">${evs.sl
   const ld = [crumbs([['zings', '/'], ['Sitios', '/sitios'], [z.b, '/zona/' + z.slug]])]
     .concat(evs.slice(0, 30).map(e => Object.assign({ '@context': 'https://schema.org' }, eventLD(e))));
   return layout({ path: '/zona/' + z.slug, title: ttl, desc: cut(d0, 158), body, ld, updatedText: updatedText(ctx) });
+}
+
+// ---------- barrio + género ----------
+const COMBO_LABEL = { rock: 'Rock y metal', independiente: 'Cultura independiente', clasico: 'Música clásica', ocio: 'Ocio' };
+const comboLabel = k => COMBO_LABEL[k] || SECTORS[k].nav;
+function combosOf(ctx, zonas) {
+  const out = [];
+  for (const z of zonas) for (const k of Object.keys(SECTORS)) {
+    const places = z.places.filter(p => p.s.split(' ').includes(k));
+    if (places.length >= 3) out.push({ z, k, places, slug: z.slug + '/' + k });
+  }
+  return out;
+}
+function comboPage(ctx, c, combos) {
+  const { z, k, places } = c;
+  const el = /^Barrio/.test(z.b) ? 'el ' + z.b : z.b;
+  const lab = comboLabel(k);
+  const seen = new Set(), evs = [];
+  for (const p of places) for (const e of eventsOfPlace(ctx, p)) { const key = e.n + e.d + (e.v || ''); if (!seen.has(key)) { seen.add(key); evs.push(e); } }
+  evs.sort(ctx.byStart);
+  const sib = combos.filter(x => x.z.slug === z.slug && x.k !== k).map(x => `<a href="/zona/${x.slug}">${esc(comboLabel(x.k))} en ${esc(x.z.b)}</a>`).join('');
+  const body = `<p class="meta"><a href="/sitios">Sitios</a> › <a href="/zona/${z.slug}">${esc(z.b)}</a> › ${esc(lab)}</p>
+<h1>${esc(lab)} en ${esc(z.b)}, Madrid</h1>
+<p class="lead">${places.length} sitios de ${esc(lab.toLowerCase())} en ${esc(el)}: ${places.map(p => esc(p.n)).join(', ')}. Con dirección, metro y su programación próxima.</p>
+<h2>Sitios</h2><ul class="pl">${places.map(p => `<li><a href="/sitios/${p.slug}">${esc(p.n)}</a>${p.a ? ` <span class="b">· ${esc(p.a)}</span>` : ''}${p.i ? `<div class="b">${esc(p.i)}</div>` : ''}</li>`).join('')}</ul>
+${evs.length ? `<h2>Próximos eventos</h2><ul class="ev">${evs.slice(0, 40).map(e => evRow(e, ctx.today)).join('')}</ul>` : ''}
+<h2>Más</h2><div class="chips"><a href="/zona/${z.slug}">Todos los sitios en ${esc(z.b)}</a><a href="/${k}">${esc(SECTORS[k].h1)}</a>${sib}</div>`;
+  let ttl = `${lab} en ${z.b}, Madrid: sitios y planes | zings`;
+  if (ttl.length > 65) ttl = `${lab} en ${z.b}, Madrid | zings`;
+  const d0 = `${lab} en ${el}, Madrid: ${places.slice(0, 4).map(p => p.n).join(', ')}. Dirección, metro y próximos eventos en zings, la agenda cultural de Madrid.`;
+  const ld = [crumbs([['zings', '/'], [z.b, '/zona/' + z.slug], [lab, '/zona/' + c.slug]])]
+    .concat(evs.slice(0, 30).map(e => Object.assign({ '@context': 'https://schema.org' }, eventLD(e))));
+  return layout({ path: '/zona/' + c.slug, title: ttl, desc: cut(d0, 158), body, ld, updatedText: updatedText(ctx) });
 }
 
 function sitiosPage(ctx) {
@@ -366,7 +399,7 @@ ${Object.keys(SECTORS).filter(k => groups[k]).map(k => `<h2>${esc(SECTORS[k].h1)
 
 function sitemap(ctx) {
   const last = /^\d{4}-\d{2}-\d{2}/.test(ctx.updated) ? ctx.updated.slice(0, 10) : ctx.today;
-  const urls = ['/', '/sitios'].concat(Object.keys(SECTORS).map(k => '/' + k), zonasOf(ctx).map(z => '/zona/' + z.slug), ctx.places.filter(p => indexable(ctx, p)).map(p => '/sitios/' + p.slug));
+  const urls = ['/', '/sitios'].concat(Object.keys(SECTORS).map(k => '/' + k), zonasOf(ctx).map(z => '/zona/' + z.slug), combosOf(ctx, zonasOf(ctx)).map(c => '/zona/' + c.slug), ctx.places.filter(p => indexable(ctx, p)).map(p => '/sitios/' + p.slug));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${SITE}${u === '/' ? '/' : u}</loc><lastmod>${last}</lastmod></url>`).join('\n')}\n</urlset>\n`;
 }
 
@@ -395,8 +428,10 @@ module.exports = (req, res) => {
     if (kind === 'sitios') return send(res, 200, 'text/html; charset=utf-8', sitiosPage(ctx));
     if (kind === 'sector' && Object.prototype.hasOwnProperty.call(SECTORS, slug)) return send(res, 200, 'text/html; charset=utf-8', sectorPage(ctx, slug));
     if (kind === 'zona') {
-      const zs = zonasOf(ctx), z = zs.find(x => x.slug === slug);
-      if (z) return send(res, 200, 'text/html; charset=utf-8', zonaPage(ctx, z, zs));
+      const zs = zonasOf(ctx), cs = combosOf(ctx, zs), z = zs.find(x => x.slug === slug);
+      if (z) return send(res, 200, 'text/html; charset=utf-8', zonaPage(ctx, z, zs, cs));
+      const c = cs.find(x => x.slug === slug);
+      if (c) return send(res, 200, 'text/html; charset=utf-8', comboPage(ctx, c, cs));
     }
     if (kind === 'place') {
       const p = ctx.places.find(x => x.slug === slug);
