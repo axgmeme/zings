@@ -104,11 +104,12 @@ function loadPlaces() {
 }
 
 function loadEvents() {
-  let d = { events: [], updated: '' }, x = { events: [] };
+  let d = { events: [], updated: '' }, x = { events: [] }, m = { events: [] };
   try { d = JSON.parse(readLocal('events.json') || '{}') || d; } catch (e) { /* vacío */ }
   try { x = JSON.parse(readLocal('extra.json') || '{}') || x; } catch (e) { /* vacío */ }
+  try { m = JSON.parse(readLocal('manual.json') || '{}') || m; } catch (e) { /* vacío */ }
   const seen = new Set(), out = [];
-  for (const e of [].concat(Array.isArray(d.events) ? d.events : [], Array.isArray(x.events) ? x.events : [])) {
+  for (const e of [].concat(Array.isArray(m.events) ? m.events : [], Array.isArray(d.events) ? d.events : [], Array.isArray(x.events) ? x.events : [])) {
     if (!(e && e.s && e.d && e.n)) continue;
     const k = e.n + '|' + e.d + '|' + e.v;
     if (seen.has(k)) continue;

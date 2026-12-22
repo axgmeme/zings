@@ -1,7 +1,7 @@
 {
   "cleanUrls": false,
   "functions": {
-    "api/page.js": { "includeFiles": "{app.js,events.json,extra.json}" }
+    "api/page.js": { "includeFiles": "{app.js,events.json,extra.json,manual.json}" }
   },
   "redirects": [
     { "source": "/(.*)", "has": [ { "type": "host", "value": "www.zings.live" } ], "destination": "https://zings.live/$1", "permanent": true }
