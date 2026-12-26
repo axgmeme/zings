@@ -222,6 +222,42 @@ function spy(){
   bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.go === act ? 'true' : 'false'));
 }
 
+// Calendario: no filtra, abre la caja donde está ese día y baja hasta él
+let calRange = null, calMonth = '', calDay = '';
+const calEl = document.getElementById('cal'), calBtn = document.getElementById('calBtn');
+const MESL = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const daySec = d => document.querySelector(`#events [data-day="${d}"], #later [data-day="${d}"]`);
+function drawCal(){
+  if (calEl.hidden || !calRange) return;
+  const [from, to] = calRange.map(d => d.slice(0,7));
+  if (!calMonth || calMonth < from || calMonth > to) calMonth = from;
+  const [y, m] = calMonth.split('-').map(Number), first = (new Date(y, m-1, 1).getDay() + 6) % 7;
+  let cells = '';
+  for (let n = 1; n <= new Date(y, m, 0).getDate(); n++) {
+    const d = `${calMonth}-${String(n).padStart(2,'0')}`;
+    const cls = [d === calRange[0] ? 'today' : '', d === calDay ? 'on' : ''].join(' ').trim();
+    cells += `<button type="button" data-d="${d}" aria-label="${n} de ${MESL[m-1]}"${cls ? ` class="${cls}"` : ''}${n === 1 ? ` style="grid-column:${first+1}"` : ''}${daySec(d) ? '' : ' disabled'}>${n}</button>`;
+  }
+  calEl.innerHTML = `<div class="calh"><button type="button" data-m="-1" aria-label="Mes anterior"${calMonth <= from ? ' disabled' : ''}>‹</button><span aria-live="polite">${MESL[m-1]} ${y}</span><button type="button" data-m="1" aria-label="Mes siguiente"${calMonth >= to ? ' disabled' : ''}>›</button></div><div class="calg">${['L','M','X','J','V','S','D'].map(x => `<span aria-hidden="true">${x}</span>`).join('')}${cells}</div>`;
+}
+function openCal(on){ calEl.hidden = !on; calBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); drawCal(); }
+function goDay(d){
+  const el = daySec(d);
+  if (!el) return;
+  const box = el.closest('details'), sc = el.closest('.scroller');
+  document.getElementById('scroller').closest('details').open = true;
+  box.open = true;
+  goLock = el.dataset.go || null;
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  const top = x => x.getBoundingClientRect().top + window.scrollY;
+  if (flat()) window.scrollTo({top: Math.max(0, top(el) - 46), behavior});
+  else {
+    sc.scrollTop = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - sc.clientTop;
+    window.scrollTo({top: Math.max(0, top(box) - 56), behavior});
+  }
+  spy();
+}
+
 function render(){
   sector = current();
   const q = document.getElementById('q').value.toLowerCase();
@@ -276,7 +312,7 @@ function render(){
   const empty = t => LOADING ? '<div class="empty">Cargando…</div>' : `<div class="empty">${t}</div>`;
   const MESC = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const dateBar = d => { const x = new Date(d+'T12:00:00'); return DIAL[x.getDay()] + ' ' + x.getDate() + ' ' + MESC[x.getMonth()]; };
-  const grouped = (list, key, label, rowFn) => { const gs = []; list.forEach(e => { const k = key(e); const g = gs[gs.length-1]; if (g && g.k === k) g.l.push(e); else gs.push({k, l: [e]}); }); return gs.map(g => `<section class="dg"><h3>${esc(label(g.k))}</h3>${g.l.map(rowFn).join('')}</section>`).join(''); };
+  const grouped = (list, key, label, rowFn) => { const gs = []; list.forEach(e => { const k = key(e); const g = gs[gs.length-1]; if (g && g.k === k) g.l.push(e); else gs.push({k, l: [e]}); }); return gs.map(g => `<section class="dg" data-day="${esc(g.k)}"><h3>${esc(label(g.k))}</h3>${g.l.map(rowFn).join('')}</section>`).join(''); };
   document.getElementById('runs').innerHTML = liveM.length ? grouped(liveM, e => e.to, k => 'Hasta ' + dateBar(k), liveRow) : empty('Nada en cartel ahora en este sector.');
   const dayName = (d, i) => { const x = new Date(d+'T12:00:00'); const w = DIAL[x.getDay()] + ' ' + x.getDate(); return i===0 ? 'Hoy · '+w : i===1 ? 'Mañana · '+w : w; };
   // Lo que está en cartel (con fecha de fin) también cuenta como plan de hoy: va al final del grupo "Hoy"
@@ -285,7 +321,7 @@ function render(){
   const liveTodayRow = e => row(e, e.lbl || '');
   const dayRows = g => { const st = g.list.filter(e => !e._live), lv = g.list.filter(e => e._live); const R = e => e.to ? row(e, dateOf(e)) : row(e, e.lbl || '');
     return st.map(R).join('') + (lv.length ? lv.map(e => row({...e, _avail: e.to}, e.lbl || '')).join('') : ''); };
-  document.getElementById('events').innerHTML = days.length ? days.map(g => `<section class="dg" data-go="d${g.i}"><h3>${esc(dayName(g.d, g.i))}</h3>` + dayRows(g) + '</section>').join('') : empty('Nada en los próximos días con este filtro.');
+  document.getElementById('events').innerHTML = days.length ? days.map(g => `<section class="dg" data-go="d${g.i}" data-day="${g.d}"><h3>${esc(dayName(g.d, g.i))}</h3>` + dayRows(g) + '</section>').join('') : empty('Nada en los próximos días con este filtro.');
   document.getElementById('later').innerHTML = later.length ? grouped(later, e => e.d, dateBar, e => e.to ? row(e, dateOf(e)) : row(e, e.lbl || '')) : (LOADING ? '' : '<div class="empty">Nada más con este filtro.</div>');
   // Botones de días: no filtran, llevan a ese día dentro de la lista y se iluminan al hacer scroll
   const DAYL = ['Hoy','Mañana','Pasado mañana'];
@@ -294,6 +330,7 @@ function render(){
   wb.innerHTML = go.map(([k,l]) => `<button type="button" data-go="${k}" aria-pressed="false">${l}</button>`).join('');
   wb.parentElement.hidden = go.length < 2;
   spy();
+  calRange = [TODAY, HORIZON]; drawCal();
 
   const pl = musicFirst(PLACES.filter(p => inS(p) && (p.n+' '+p.b+' '+p.i).toLowerCase().includes(q)));
   document.getElementById('places').innerHTML = pl.length ? pl.map(p => {
@@ -313,6 +350,16 @@ document.getElementById('scroller').addEventListener('scroll', spy, {passive: tr
 window.addEventListener('scroll', () => { if (flat()) spy(); }, {passive: true});
 document.getElementById('centroBtn').addEventListener('click', () => { onlyCentro = !onlyCentro; render(); });
 document.getElementById('gratisBtn').addEventListener('click', () => { onlyFree = !onlyFree; render(); });
+calBtn.addEventListener('click', () => openCal(calEl.hidden));
+calEl.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  if (b.dataset.m) { const [y, m] = calMonth.split('-').map(Number), x = new Date(y, m-1 + Number(b.dataset.m), 1); calMonth = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`; drawCal(); return; }
+  calDay = b.dataset.d; openCal(false); goDay(calDay);
+});
+// composedPath: al cambiar de mes el botón pulsado ya no está en la página
+document.addEventListener('click', ev => { if (!calEl.hidden && !ev.composedPath().some(x => x === calEl || x === calBtn)) openCal(false); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !calEl.hidden) { openCal(false); calBtn.focus(); } });
 document.addEventListener('click', ev => { const a = ev.target.closest('a.glink'); if (!a) return; ev.preventDefault(); const k = a.dataset.g; location.hash = view==='sitios' ? 'sitios-'+k : k; document.getElementById('tabs').scrollIntoView({behavior:'smooth', block:'start'}); });
 window.addEventListener('hashchange', () => { goLock = null; document.getElementById('scroller').scrollTop = 0; render(); });
 render();
@@ -395,7 +442,7 @@ Promise.all([
   const logo = mark.cloneNode(true); logo.removeAttribute('class'); logo.setAttribute('aria-hidden', 'true');
   bar.appendChild(logo);
   const st = document.createElement('style');
-  st.textContent = '#topbar{position:fixed;top:0;left:0;right:0;z-index:70;height:calc(46px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 0 0;border:0;background:var(--brand);display:flex;align-items:center;justify-content:center;cursor:pointer;transform:translateY(-110%);transition:transform .2s;box-shadow:0 2px 10px rgba(0,0,0,.18)}#topbar.on{transform:none}#topbar svg{height:26px;width:auto;display:block}.scroller h3{top:var(--tb,0px)}';
+  st.textContent = '#topbar{position:fixed;top:0;left:0;right:0;z-index:70;height:calc(46px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 0 0;border:0;background:var(--brand);display:flex;align-items:center;justify-content:center;cursor:pointer;transform:translateY(-110%);transition:transform .2s;box-shadow:0 2px 10px rgba(0,0,0,.18)}#topbar.on{transform:none}#topbar svg{height:26px;width:auto;display:block}@media (max-width:620px){.scroller h3{top:var(--tb,0px)}}';
   document.head.appendChild(st);
   document.body.appendChild(bar);
   bar.addEventListener('click', () => window.scrollTo({top: 0, behavior: 'smooth'}));
